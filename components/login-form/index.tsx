@@ -17,7 +17,23 @@ import {
   View,
 } from "react-native";
 
-type Screen = "choice" | "login" | "register";
+type Screen = "choice" | "login" | "register" | "gmail";
+
+function GmailButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Continue with Gmail"
+      onPress={onPress}
+      style={({ pressed }) => [styles.gmailButton, pressed && styles.pressed]}
+    >
+      <View style={styles.gmailBadge}>
+        <Text style={styles.gmailBadgeText}>G</Text>
+      </View>
+      <Text style={styles.gmailText}>Continue with Gmail</Text>
+    </Pressable>
+  );
+}
 
 export function LoginForm() {
   const router = useRouter();
@@ -65,6 +81,28 @@ export function LoginForm() {
     setScreen(next);
   };
 
+  const finishAuth = (cleanEmail: string, notice?: string) => {
+    Keyboard.dismiss();
+    setError("");
+    login({ email: cleanEmail });
+
+    if (notice) {
+      void notify(notice, "Тавтай морил.");
+    }
+
+    if (next === "profile") {
+      router.replace("/profile");
+      return;
+    }
+
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.replace("/");
+  };
+
   const handleSubmit = () => {
     const cleanEmail = email.trim();
 
@@ -83,29 +121,22 @@ export function LoginForm() {
       return;
     }
 
-    Keyboard.dismiss();
-    setError("");
+    finishAuth(cleanEmail, isLogin ? "Амжилттай нэвтэрлээ" : undefined);
+  };
 
-    login({ email: cleanEmail });
+  const handleGmail = () => {
+    const cleanEmail = email.trim().toLowerCase();
 
-    if (isLogin) {
-      void notify("Амжилттай нэвтэрлээ", "Тавтай морил.");
-    }
-
-    if (next === "profile") {
-      router.replace("/profile");
+    if (!/^[^\s@]+@gmail\.com$/.test(cleanEmail)) {
+      setError("Gmail хаяг оруулна уу. Жишээ нь name@gmail.com");
       return;
     }
 
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-
-    router.replace("/");
+    finishAuth(cleanEmail, "Gmail-ээр нэвтэрлээ");
   };
 
   const isLogin = screen === "login";
+  const isGmail = screen === "gmail";
 
   return (
     <View style={styles.container}>
@@ -164,9 +195,11 @@ export function LoginForm() {
               <Text style={styles.title}>
                 {screen === "choice"
                   ? "Foodie"
-                  : isLogin
-                    ? "Welcome\nback."
-                    : "Make it\nyours."}
+                  : isGmail
+                    ? "Continue\nwith Gmail."
+                    : isLogin
+                      ? "Welcome\nback."
+                      : "Make it\nyours."}
               </Text>
             </View>
 
@@ -194,6 +227,67 @@ export function LoginForm() {
                   </Pressable>
                 )}
               </View>
+            ) : isGmail ? (
+              <View style={styles.card}>
+                <View style={styles.form}>
+                  <View style={styles.field}>
+                    <View
+                      style={[
+                        styles.inputWrapper,
+                        focused === "email" && styles.inputFocused,
+                      ]}
+                    >
+                      <TextInput
+                        style={styles.input}
+                        accessibilityLabel="Gmail address"
+                        value={email}
+                        onChangeText={(value) => {
+                          setEmail(value);
+                          setError("");
+                        }}
+                        onFocus={() => setFocused("email")}
+                        onBlur={() => setFocused(null)}
+                        placeholder="name@gmail.com"
+                        placeholderTextColor="#74777F"
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete="email"
+                        selectionColor="#FFFFFF"
+                        returnKeyType="go"
+                        onSubmitEditing={handleGmail}
+                      />
+                    </View>
+                  </View>
+
+                  {!!error && (
+                    <Text style={styles.error} accessibilityLiveRegion="polite">
+                      {error}
+                    </Text>
+                  )}
+
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={handleGmail}
+                    style={({ pressed }) => [
+                      styles.primaryButton,
+                      styles.submitButton,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.primaryText}>Continue</Text>
+                    <Text style={styles.primaryArrow}>↗</Text>
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => changeScreen("choice")}
+                    style={styles.backButton}
+                  >
+                    <Text style={styles.backText}>← Back</Text>
+                  </Pressable>
+                </View>
+              </View>
             ) : (
               <View style={styles.card}>
                 <View style={styles.form}>
@@ -220,6 +314,14 @@ export function LoginForm() {
                         </Text>
                       </Pressable>
                     ))}
+                  </View>
+
+                  <GmailButton onPress={() => changeScreen("gmail")} />
+
+                  <View style={styles.dividerRow}>
+                    <View style={styles.dividerLine} />
+                    <Text style={styles.dividerText}>or</Text>
+                    <View style={styles.dividerLine} />
                   </View>
 
                   <View style={styles.field}>
@@ -558,5 +660,56 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.78,
     transform: [{ scale: 0.985 }],
+  },
+  gmailButton: {
+    minHeight: 56,
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+  },
+  gmailBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  gmailBadgeText: {
+    color: "#EA4335",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  gmailText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  gmailHint: {
+    color: "#B8B8BE",
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: -8,
+  },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: "rgba(255,255,255,0.12)",
+  },
+  dividerText: {
+    color: "#91939B",
+    fontSize: 12,
+    fontWeight: "600",
   },
 });

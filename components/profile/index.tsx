@@ -51,10 +51,7 @@ export default function ProfilePage() {
             logout();
             router.replace("/");
           }}
-          style={({ pressed }) => [
-            styles.logout,
-            pressed && styles.pressed,
-          ]}
+          style={({ pressed }) => [styles.logout, pressed && styles.pressed]}
         >
           <Text style={styles.logoutText}>Гарах</Text>
         </Pressable>
