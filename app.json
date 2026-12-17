@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "project1-autumn",
+    "name": "Foodie",
     "slug": "project1-autumn",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,8 @@
     "scheme": "project1autumn",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.kairiousss.project1-autumn"
     },
     "android": {
       "adaptiveIcon": {
@@ -43,7 +44,9 @@
       [
         "expo-font",
         {
-          "fonts": ["./assets/fonts/EduQLDHand-VariableFont_wght.ttf"]
+          "fonts": [
+            "./assets/fonts/EduQLDHand-VariableFont_wght.ttf"
+          ]
         }
       ]
     ],
