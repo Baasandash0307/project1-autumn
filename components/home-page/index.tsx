@@ -1,8 +1,8 @@
 import { useAuth } from "@/context/auth";
 import { useCheckout, type CheckoutLine } from "@/context/checkout";
 import { BlurView } from "expo-blur";
-import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Image,
   Modal,
@@ -171,6 +171,13 @@ export default function HomePage() {
 
     openPayment();
   };
+
+  // Нэвтрэлгүй буцаж ирвэл хүлээгдэж буй захиалгыг цуцална.
+  useFocusEffect(
+    useCallback(() => {
+      if (!isLoggedIn) pendingOrder.current = false;
+    }, [isLoggedIn]),
+  );
 
   useEffect(() => {
     if (isLoggedIn && pendingOrder.current && cart.length > 0) {

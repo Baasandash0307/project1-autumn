@@ -25,9 +25,11 @@ type MethodId = (typeof methods)[number]["id"];
 const money = (value: number) => `${value.toLocaleString()}₮`;
 
 function PaymentSuccess({
+  isCash,
   onConfirmed,
   onFinish,
 }: {
+  isCash: boolean;
   onConfirmed: () => void;
   onFinish: () => void;
 }) {
@@ -139,9 +141,13 @@ function PaymentSuccess({
             },
           ]}
         >
-          <Text style={styles.successTitle}>Төлбөр амжилттай</Text>
+          <Text style={styles.successTitle}>
+            {isCash ? "Захиалга баталгаажлаа" : "Төлбөр амжилттай"}
+          </Text>
           <Text style={styles.successText}>
-            Таны захиалгыг хүлээж авлаа. Баярлалаа.
+            {isCash
+              ? "Төлбөрөө хүргэлт дээр бэлнээр төлнө үү. Баярлалаа."
+              : "Таны захиалгыг хүлээж авлаа. Баярлалаа."}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -156,7 +162,9 @@ function PaymentSuccess({
           </Pressable>
         </Animated.View>
       ) : (
-        <Text style={styles.successText}>Төлбөр шалгаж байна...</Text>
+        <Text style={styles.successText}>
+          {isCash ? "Захиалга илгээж байна..." : "Төлбөр шалгаж байна..."}
+        </Text>
       )}
     </View>
   );
@@ -173,9 +181,13 @@ export default function PaymentPage() {
     return <Redirect href="/" />;
   }
 
-  const finish = () => {
+  // Дэлгэцээс ямар ч аргаар гарсан сагс цэвэрлэгдсэн байхаар энд дуусгана.
+  const confirm = () => {
+    setConfirmed(true);
     completeCheckout();
+  };
 
+  const finish = () => {
     if (router.canGoBack()) {
       router.back();
       return;
@@ -210,7 +222,8 @@ export default function PaymentPage() {
 
       {paid ? (
         <PaymentSuccess
-          onConfirmed={() => setConfirmed(true)}
+          isCash={method === "cash"}
+          onConfirmed={confirm}
           onFinish={finish}
         />
       ) : (
@@ -274,7 +287,9 @@ export default function PaymentPage() {
               pressed && method !== null && styles.pressed,
             ]}
           >
-            <Text style={styles.payText}>Төлөх · {money(total)}</Text>
+            <Text style={styles.payText}>
+              {method === "cash" ? "Захиалах" : "Төлөх"} · {money(total)}
+            </Text>
           </Pressable>
         </ScrollView>
       )}

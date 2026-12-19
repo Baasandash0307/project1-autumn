@@ -41,8 +41,7 @@ export async function notify(title: string, body?: string) {
       title,
       body,
       sound: true,
-      ...(Platform.OS === "android" ? { channelId: CHANNEL_ID } : {}),
     },
-    trigger: null,
+    trigger: Platform.OS === "android" ? { channelId: CHANNEL_ID } : null,
   });
 }
