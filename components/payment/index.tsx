@@ -288,7 +288,7 @@ export default function PaymentPage() {
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel="Буцах"
           onPress={() => {
             if (submitting || (paid && !confirmed)) return;
 

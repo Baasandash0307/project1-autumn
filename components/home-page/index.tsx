@@ -31,12 +31,12 @@ const imageOf = (dish: Product) =>
   dish.image_url ? { uri: dish.image_url } : burgerImage;
 
 const metadataOf = (dish: Product) =>
-  `${dish.rating === null ? "" : `★ ${dish.rating.toFixed(1)} · `}${dish.prep_minutes} min`;
+  `${dish.rating === null ? "" : `★ ${dish.rating.toFixed(1)} · `}${dish.prep_minutes} мин`;
 
 const tabs = [
-  { key: "home", icon: "⌂", label: "Home" },
-  { key: "favorites", icon: "♡", label: "Favorites" },
-  { key: "cart", icon: "🛒", label: "Cart" },
+  { key: "home", icon: "⌂", label: "Нүүр" },
+  { key: "favorites", icon: "♡", label: "Дуртай" },
+  { key: "cart", icon: "🛒", label: "Сагс" },
 ] as const;
 
 const money = (value: number) => `${value.toLocaleString()}₮`;
@@ -189,14 +189,14 @@ export default function HomePage() {
         <View style={styles.header}>
           <View>
             <Text style={styles.muted}>
-              {isLoggedIn ? "Welcome back" : "Welcome"}
+              {isLoggedIn ? "Тавтай морил" : "Сайн байна уу"}
             </Text>
             <Text style={styles.brand}>Foodie.</Text>
           </View>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={isLoggedIn ? "Profile" : "Log in"}
+            accessibilityLabel={isLoggedIn ? "Профайл" : "Нэвтрэх"}
             onPress={() => {
               if (!isLoggedIn) {
                 router.push("/login?next=profile");
@@ -217,7 +217,7 @@ export default function HomePage() {
           <Text style={styles.searchIcon}>⌕</Text>
           <TextInput
             style={styles.searchInput}
-            placeholder="Find your dishes"
+            placeholder="Хоол хайх"
             placeholderTextColor="#777B89"
             value={query}
             onChangeText={setQuery}
@@ -228,7 +228,7 @@ export default function HomePage() {
             <Pressable
               hitSlop={10}
               onPress={() => setQuery("")}
-              accessibilityLabel="Clear search"
+              accessibilityLabel="Хайлтыг арилгах"
             >
               <Text style={styles.clear}>×</Text>
             </Pressable>
@@ -263,9 +263,9 @@ export default function HomePage() {
         {tab === "home" && (
           <>
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Categories</Text>
+              <Text style={styles.sectionTitle}>Ангилал</Text>
               <Pressable onPress={() => setCategory("All")}>
-                <Text style={styles.accent}>All →</Text>
+                <Text style={styles.accent}>Бүгд →</Text>
               </Pressable>
             </View>
 
@@ -281,7 +281,7 @@ export default function HomePage() {
                   style={[styles.chip, category === item && styles.activeChip]}
                 >
                   <Text style={styles.chipText}>
-                    {item === "All" ? "🍔  All dishes" : item}
+                    {item === "All" ? "🍔  Бүх хоол" : item}
                   </Text>
                 </Pressable>
               ))}
@@ -297,7 +297,7 @@ export default function HomePage() {
                 ? "Таны дуртай"
                 : "Таны сагс"}
           </Text>
-          <Text style={styles.muted}>{visibleDishes.length} dishes</Text>
+          <Text style={styles.muted}>{visibleDishes.length} хоол</Text>
         </View>
 
         <View
@@ -333,7 +333,7 @@ export default function HomePage() {
 
                     <Pressable
                       hitSlop={10}
-                      accessibilityLabel="Toggle favorite"
+                      accessibilityLabel="Дуртайд нэмэх, хасах"
                       onPress={(event) => {
                         event.stopPropagation();
                         toggleFavorite(dish.id);
@@ -472,7 +472,7 @@ export default function HomePage() {
             <View style={styles.detailHeader}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Back"
+                accessibilityLabel="Буцах"
                 onPress={() => setSelected(null)}
                 style={styles.headerButton}
               >
@@ -481,7 +481,7 @@ export default function HomePage() {
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Toggle favorite"
+                accessibilityLabel="Дуртайд нэмэх, хасах"
                 onPress={() => toggleFavorite(selected.id)}
                 style={styles.headerButton}
               >
@@ -514,10 +514,10 @@ export default function HomePage() {
                 {metadataOf(selected)}
               </Text>
 
-              <Text style={styles.ingredientTitle}>Ingredients</Text>
+              <Text style={styles.ingredientTitle}>Орц</Text>
 
               <View style={styles.ingredients}>
-                {["🥩 Beef", "🥬 Lettuce", "🧀 Cheese"].map((item) => (
+                {["🥩 Үхрийн мах", "🥬 Салат", "🧀 Бяслаг"].map((item) => (
                   <View key={item} style={styles.ingredient}>
                     <Text style={styles.chipText}>{item}</Text>
                   </View>
@@ -527,7 +527,7 @@ export default function HomePage() {
 
             <View style={styles.detailFooter}>
               <View>
-                <Text style={styles.muted}>Price</Text>
+                <Text style={styles.muted}>Үнэ</Text>
                 <Text style={styles.price}>{money(selected.price)}</Text>
               </View>
 
@@ -538,7 +538,7 @@ export default function HomePage() {
                   setSelected(null);
                 }}
               >
-                <Text style={styles.addText}>+ Add to cart</Text>
+                <Text style={styles.addText}>+ Сагсанд нэмэх</Text>
               </Pressable>
             </View>
           </View>

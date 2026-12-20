@@ -20,7 +20,7 @@ export default function ProfilePage() {
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel="Буцах"
           onPress={() => router.back()}
           style={styles.backButton}
         >

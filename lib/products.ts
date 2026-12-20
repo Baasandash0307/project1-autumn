@@ -15,6 +15,20 @@ export type Product = {
 
 export type ProductInput = Omit<Product, "id" | "rating">;
 
+// Анхны ангиллууд санд англиар хадгалагдсан тул уншихдаа орчуулна.
+// Admin бүтээгдэхүүнийг засаж хадгалбал санд монголоор бичигдэнэ.
+const categoryLabels: Record<string, string> = {
+  Classic: "Сонгодог",
+  Cheese: "Бяслагтай",
+  Spicy: "Халуун ногоотой",
+};
+
+const localize = (products: Product[]) =>
+  products.map((product) => ({
+    ...product,
+    category: categoryLabels[product.category] ?? product.category,
+  }));
+
 const COLUMNS =
   "id, name, category, price, description, prep_minutes, rating, image_url, is_active";
 
@@ -69,7 +83,7 @@ const demoProducts: Product[] = [
 
 /** Нүүр хуудасны цэс: зөвхөн идэвхтэй бүтээгдэхүүн. */
 export async function fetchMenu(): Promise<Product[]> {
-  if (!supabase) return demoProducts;
+  if (!supabase) return localize(demoProducts);
 
   const { data, error } = await supabase
     .from("products")
@@ -78,7 +92,7 @@ export async function fetchMenu(): Promise<Product[]> {
     .order("id");
 
   if (error) throw error;
-  return data;
+  return localize(data);
 }
 
 /** Admin: нуусан бүтээгдэхүүнийг оруулаад бүгд. */
@@ -91,7 +105,7 @@ export async function fetchAllProducts(): Promise<Product[]> {
     .order("id");
 
   if (error) throw error;
-  return data;
+  return localize(data);
 }
 
 export async function saveProduct(

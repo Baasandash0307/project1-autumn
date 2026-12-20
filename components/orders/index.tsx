@@ -95,7 +95,7 @@ export default function OrdersPage() {
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel="Буцах"
           onPress={() =>
             router.canGoBack() ? router.back() : router.replace("/")
           }

@@ -46,7 +46,9 @@ export default function AdminLayout() {
                 onPress={() => router.replace(section.href)}
                 style={[styles.tab, selected && styles.tabSelected]}
               >
-                <Text style={[styles.tabText, selected && styles.tabTextSelected]}>
+                <Text
+                  style={[styles.tabText, selected && styles.tabTextSelected]}
+                >
                   {section.label}
                 </Text>
               </Pressable>
