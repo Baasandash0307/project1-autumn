@@ -1,4 +1,6 @@
 import {
+  defaultCategories,
+  deleteProduct,
   fetchAllProducts,
   pickAndUploadImage,
   saveProduct,
@@ -17,7 +19,7 @@ import {
   type TextInputProps,
 } from "react-native";
 
-import { Button, Card, colors, Message, money } from "./ui";
+import { Button, Card, Chip, colors, Message, money } from "./ui";
 
 const burgerImage = require("../../assets/images/burger1.png");
 
@@ -38,10 +40,12 @@ function Field({ label, ...input }: TextInputProps & { label: string }) {
 
 function ProductForm({
   product,
+  categories,
   onClose,
   onSaved,
 }: {
   product: Product | null;
+  categories: string[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -72,7 +76,7 @@ function ProductForm({
   const save = async () => {
     const input: ProductInput = {
       name: name.trim(),
-      category: category.trim(),
+      category,
       price: Number(price),
       prep_minutes: Number(minutes),
       description: description.trim(),
@@ -81,7 +85,7 @@ function ProductForm({
     };
 
     if (!input.name || !input.category) {
-      setError("Нэр, ангиллыг бөглөнө үү.");
+      setError("Нэрээ бичиж, ангиллаа сонгоно уу.");
       return;
     }
 
@@ -121,7 +125,7 @@ function ProductForm({
         <Image
           source={imageUrl ? { uri: imageUrl } : burgerImage}
           style={styles.preview}
-          resizeMode="contain"
+          resizeMode={imageUrl ? "cover" : "contain"}
         />
         <Button
           secondary
@@ -132,12 +136,19 @@ function ProductForm({
       </View>
 
       <Field label="Нэр" value={name} onChangeText={setName} maxLength={80} />
-      <Field
-        label="Ангилал"
-        value={category}
-        onChangeText={setCategory}
-        maxLength={40}
-      />
+      <View style={styles.field}>
+        <Text style={styles.muted}>Ангилал</Text>
+        <View style={styles.actions}>
+          {categories.map((item) => (
+            <Chip
+              key={item}
+              label={item}
+              selected={category === item}
+              onPress={() => setCategory(item)}
+            />
+          ))}
+        </View>
+      </View>
       <Field
         label="Үнэ (₮)"
         value={price}
@@ -185,6 +196,16 @@ export default function AdminProducts() {
   const [products, setProducts] = useState<Product[] | null>(null);
   const [editing, setEditing] = useState<Product | "new" | null>(null);
   const [failed, setFailed] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const categories = [
+    ...new Set([
+      ...defaultCategories,
+      ...(products ?? []).map((product) => product.category),
+    ]),
+  ];
 
   const load = useCallback(async () => {
     try {
@@ -201,10 +222,26 @@ export default function AdminProducts() {
     }, [load]),
   );
 
+  const remove = async (product: Product) => {
+    setDeleteError(null);
+    setDeleting(true);
+
+    try {
+      await deleteProduct(product.id);
+    } catch {
+      setDeleteError(`"${product.name}" бүтээгдэхүүнийг устгаж чадсангүй.`);
+    }
+
+    await load();
+    setConfirmingId(null);
+    setDeleting(false);
+  };
+
   if (editing) {
     return (
       <ProductForm
         product={editing === "new" ? null : editing}
+        categories={categories}
         onClose={() => setEditing(null)}
         onSaved={() => {
           setEditing(null);
@@ -224,6 +261,7 @@ export default function AdminProducts() {
           <Button secondary label="Дахин оролдох" onPress={load} />
         </>
       )}
+      {deleteError && <Message isError text={deleteError} />}
       {!products && !failed && <Message text="Ачаалж байна..." />}
       {products?.length === 0 && <Message text="Бүтээгдэхүүн алга байна." />}
 
@@ -233,7 +271,7 @@ export default function AdminProducts() {
             <Image
               source={product.image_url ? { uri: product.image_url } : burgerImage}
               style={[styles.thumbnail, !product.is_active && styles.hidden]}
-              resizeMode="contain"
+              resizeMode={product.image_url ? "cover" : "contain"}
             />
             <View style={styles.productText}>
               <Text style={styles.name}>{product.name}</Text>
@@ -243,12 +281,51 @@ export default function AdminProducts() {
               </Text>
               <Text style={styles.text}>{money(product.price)}</Text>
             </View>
-            <Button
-              secondary
-              label="Засах"
-              onPress={() => setEditing(product)}
-            />
           </View>
+
+          {confirmingId === product.id ? (
+            <>
+              <Text style={styles.text}>
+                Бүр мөсөн устгах уу? Буцаах боломжгүй. Өмнөх захиалгууд хэвээр
+                үлдэнэ.
+              </Text>
+              <View style={styles.actions}>
+                <Button
+                  label={deleting ? "Устгаж байна..." : "Тийм, устгах"}
+                  disabled={deleting}
+                  onPress={() => remove(product)}
+                />
+                <Button
+                  secondary
+                  label="Болих"
+                  disabled={deleting}
+                  onPress={() => setConfirmingId(null)}
+                />
+              </View>
+            </>
+          ) : (
+            <View style={styles.actions}>
+              <Button
+                secondary
+                label="Засах"
+                disabled={deleting}
+                onPress={() => {
+                  setDeleteError(null);
+                  setConfirmingId(null);
+                  setEditing(product);
+                }}
+              />
+              <Button
+                secondary
+                label="Устгах"
+                disabled={deleting}
+                onPress={() => {
+                  setDeleteError(null);
+                  setConfirmingId(product.id);
+                }}
+              />
+            </View>
+          )}
         </Card>
       ))}
     </>
@@ -293,7 +370,7 @@ const styles = StyleSheet.create({
   preview: {
     width: 88,
     height: 88,
-    borderRadius: 16,
+    borderRadius: 44,
     backgroundColor: colors.field,
   },
   switchRow: {
@@ -314,7 +391,7 @@ const styles = StyleSheet.create({
   thumbnail: {
     width: 60,
     height: 60,
-    borderRadius: 14,
+    borderRadius: 30,
     backgroundColor: colors.field,
   },
   hidden: {

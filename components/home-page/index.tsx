@@ -317,8 +317,8 @@ export default function HomePage() {
                   <View style={styles.plate}>
                     <Image
                       source={imageOf(dish)}
-                      style={styles.foodImage}
-                      resizeMode="contain"
+                      style={dish.image_url ? styles.photo : styles.foodImage}
+                      resizeMode={dish.image_url ? "cover" : "contain"}
                     />
                   </View>
 
@@ -503,8 +503,8 @@ export default function HomePage() {
               <View style={styles.largePlate}>
                 <Image
                   source={imageOf(selected)}
-                  style={styles.largeImage}
-                  resizeMode="contain"
+                  style={selected.image_url ? styles.photo : styles.largeImage}
+                  resizeMode={selected.image_url ? "cover" : "contain"}
                 />
               </View>
 
@@ -679,13 +679,19 @@ const styles = StyleSheet.create({
   plate: {
     width: "100%",
     aspectRatio: 1,
-    borderRadius: 200,
+    borderRadius: 9999,
     backgroundColor: "#1D1F25",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
     borderWidth: 2,
     borderColor: "#41444F",
+  },
+  // Admin-ий оруулсан зураг дугуйг бүтэн дүүргэнэ.
+  photo: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 9999,
   },
   foodImage: {
     width: "92%",
@@ -815,7 +821,7 @@ const styles = StyleSheet.create({
     width: "90%",
     aspectRatio: 1,
     backgroundColor: "#1D1F25",
-    borderRadius: 200,
+    borderRadius: 9999,
     borderWidth: 3,
     borderColor: "#41444F",
     alignItems: "center",

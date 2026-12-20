@@ -23,6 +23,9 @@ const categoryLabels: Record<string, string> = {
   Spicy: "Халуун ногоотой",
 };
 
+/** Admin-ий сонгох ангиллууд. Шинэ ангиллыг энд нэмнэ. */
+export const defaultCategories = Object.values(categoryLabels);
+
 const localize = (products: Product[]) =>
   products.map((product) => ({
     ...product,
@@ -120,6 +123,20 @@ export async function saveProduct(
     : table.update(input).eq("id", id).select("id").single());
 
   if (error) throw error;
+}
+
+export async function deleteProduct(id: number) {
+  if (!supabase) throw new Error(NOT_CONFIGURED);
+
+  const { data, error } = await supabase
+    .from("products")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if (error) throw error;
+  // Эрхгүй бол сан алдаа өгөлгүй 0 мөр устгадаг.
+  if (data.length === 0) throw new Error("not_deleted");
 }
 
 /** Зураг сонгож байршуулаад нийтийн URL буцаана. Болиулбал null. */
