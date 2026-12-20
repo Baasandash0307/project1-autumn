@@ -62,6 +62,12 @@ function OrderCard({ order }: { order: MyOrder }) {
         ))}
       </View>
 
+      {order.address && (
+        <Text style={styles.muted}>
+          {order.address} · {order.phone}
+        </Text>
+      )}
+
       <View style={styles.row}>
         <Text style={styles.muted}>Нийт</Text>
         <Text style={styles.total}>{money(order.total)}</Text>

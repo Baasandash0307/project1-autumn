@@ -1,16 +1,24 @@
 import { useCheckout } from "@/context/checkout";
 import { useOrders } from "@/context/orders";
 import { notify } from "@/lib/notifications";
-import { placeOrder } from "@/lib/orders";
+import {
+  findAddress,
+  getCurrentCoordinates,
+  type Coordinates,
+} from "@/lib/location";
+import { checkDelivery, orderCoordinates, placeOrder } from "@/lib/orders";
 import { Redirect, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Easing,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -175,23 +183,83 @@ function PaymentSuccess({
 export default function PaymentPage() {
   const router = useRouter();
   const { lines, total, completeCheckout } = useCheckout();
-  const { refresh: refreshOrders } = useOrders();
+  const { orders, refresh: refreshOrders } = useOrders();
   const [method, setMethod] = useState<MethodId | null>(null);
   const [paid, setPaid] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // null/undefined: хэрэглэгч өөрчлөөгүй, өмнөх захиалгын утгыг хэрэглэнэ.
+  const [typedPhone, setPhone] = useState<string | null>(null);
+  const [typedAddress, setAddress] = useState<string | null>(null);
+  const [pickedCoordinates, setCoordinates] = useState<
+    Coordinates | null | undefined
+  >(undefined);
+  const [place, setPlace] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
+  const last = orders?.find((order) => order.address !== null);
+  const phone = typedPhone ?? last?.phone ?? "";
+  const address = typedAddress ?? last?.address ?? "";
+  // Хаягаа өөрчилбөл өмнөх захиалгын цэг шинэ хаягт таарахгүй.
+  const lastCoordinates =
+    last && address === last.address ? orderCoordinates(last) : null;
+  const coordinates =
+    pickedCoordinates === undefined ? lastCoordinates : pickedCoordinates;
+
   if (lines.length === 0 && !paid) {
     return <Redirect href="/" />;
   }
 
+  const locate = async () => {
+    setLocationError(null);
+    setLocating(true);
+    const result = await getCurrentCoordinates();
+
+    if ("error" in result) {
+      setLocationError(result.error);
+    } else {
+      const found = await findAddress(result.coordinates);
+      setCoordinates(result.coordinates);
+      setPlace(found);
+
+      // Хэрэглэгчийн бичсэн болон өмнөх хаягийг дарж бичихгүй.
+      if (found) {
+        setAddress((typed) =>
+          (typed ?? last?.address ?? "").trim() ? typed : found,
+        );
+      }
+    }
+
+    setLocating(false);
+  };
+
+  const removeLocation = () => {
+    setCoordinates(null);
+    setPlace(null);
+    if (place && address === place) setAddress("");
+  };
+
   const submit = async () => {
-    if (!method || submitting) return;
+    if (!method || submitting || locating) return;
+
+    const checked = checkDelivery({ phone, address, coordinates });
+
+    if ("error" in checked) {
+      setError(checked.error);
+      return;
+    }
 
     setError(null);
     setSubmitting(true);
-    const failure = await placeOrder(lines, total, method);
+    const failure = await placeOrder(
+      lines,
+      total,
+      method,
+      checked.delivery,
+    );
     setSubmitting(false);
 
     if (failure) {
@@ -246,77 +314,179 @@ export default function PaymentPage() {
           onFinish={finish}
         />
       ) : (
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === "web" ? undefined : "padding"}
         >
-          <View style={styles.card}>
-            {lines.map((line) => (
-              <View key={line.id} style={styles.line}>
-                <Text style={styles.lineName}>
-                  {line.name} × {line.quantity}
-                </Text>
-                <Text style={styles.linePrice}>
-                  {money(line.price * line.quantity)}
-                </Text>
-              </View>
-            ))}
-            <View style={styles.divider} />
-            <View style={styles.line}>
-              <Text style={styles.totalLabel}>Нийт</Text>
-              <Text style={styles.totalValue}>{money(total)}</Text>
-            </View>
-          </View>
-
-          <Text style={styles.section}>Төлбөрийн хэлбэр</Text>
-
-          <View style={styles.methods}>
-            {methods.map((item) => {
-              const selected = method === item.id;
-
-              return (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  onPress={() => setMethod(item.id)}
-                  style={[styles.method, selected && styles.methodSelected]}
-                >
-                  <View
-                    style={[styles.radio, selected && styles.radioSelected]}
-                  >
-                    {selected && <View style={styles.radioDot} />}
-                  </View>
-                  <View style={styles.methodText}>
-                    <Text style={styles.methodTitle}>{item.title}</Text>
-                    <Text style={styles.methodDetail}>{item.detail}</Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {error && (
-            <Text style={styles.error} accessibilityLiveRegion="polite">
-              {error}
-            </Text>
-          )}
-
-          <Pressable
-            accessibilityRole="button"
-            disabled={method === null || submitting}
-            onPress={submit}
-            style={({ pressed }) => [
-              styles.payButton,
-              (method === null || submitting) && styles.payDisabled,
-              pressed && method !== null && styles.pressed,
-            ]}
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            <Text style={styles.payText}>
-              {method === "cash" ? "Захиалах" : "Төлөх"} · {money(total)}
-            </Text>
-          </Pressable>
-        </ScrollView>
+            <View style={styles.card}>
+              {lines.map((line) => (
+                <View key={line.id} style={styles.line}>
+                  <Text style={styles.lineName}>
+                    {line.name} × {line.quantity}
+                  </Text>
+                  <Text style={styles.linePrice}>
+                    {money(line.price * line.quantity)}
+                  </Text>
+                </View>
+              ))}
+              <View style={styles.divider} />
+              <View style={styles.line}>
+                <Text style={styles.totalLabel}>Нийт</Text>
+                <Text style={styles.totalValue}>{money(total)}</Text>
+              </View>
+            </View>
+
+            <Text style={styles.section}>Хүргэлт</Text>
+
+            <View style={styles.delivery}>
+              <View style={styles.field}>
+                <Text style={styles.label}>Утасны дугаар</Text>
+                <TextInput
+                  accessibilityLabel="Утасны дугаар"
+                  autoComplete="tel"
+                  editable={!submitting}
+                  inputMode="tel"
+                  maxLength={16}
+                  onChangeText={setPhone}
+                  placeholder="99112233"
+                  placeholderTextColor="#9094A3"
+                  style={styles.input}
+                  textContentType="telephoneNumber"
+                  value={phone}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Хаяг</Text>
+                <TextInput
+                  accessibilityLabel="Хаяг"
+                  editable={!submitting}
+                  maxLength={300}
+                  multiline
+                  onChangeText={setAddress}
+                  placeholder="Дүүрэг, хороо, байр, орц, давхар, тоот"
+                  placeholderTextColor="#9094A3"
+                  style={[styles.input, styles.addressInput]}
+                  value={address}
+                />
+              </View>
+
+              {coordinates ? (
+                <View style={styles.location}>
+                  <View style={styles.methodText}>
+                    <Text style={styles.methodTitle}>
+                      ✓ Байршил хавсаргасан
+                    </Text>
+                    {pickedCoordinates && (
+                      <Text style={styles.methodDetail}>
+                        {place
+                          ? `${place} (© OpenStreetMap)`
+                          : "Хаягийн нэр олдсонгүй, дээр бичнэ үү"}
+                      </Text>
+                    )}
+                    {place && (
+                      <Text style={styles.methodDetail}>
+                        Байр, орц, давхар, тоотоо хаягтаа нэмж бичээрэй
+                      </Text>
+                    )}
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Байршлыг хасах"
+                    disabled={submitting}
+                    hitSlop={12}
+                    onPress={removeLocation}
+                  >
+                    <Text style={styles.locationAction}>Хасах</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={locating || submitting}
+                  onPress={locate}
+                  style={({ pressed }) => [
+                    styles.locationButton,
+                    (pressed || locating) && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.methodTitle}>
+                    {locating
+                      ? "Байршил тогтоож байна..."
+                      : "Одоогийн байршлаа хавсаргах"}
+                  </Text>
+                  <Text style={styles.methodDetail}>
+                    Заавал биш. Хүргэгчид олоход амар болно
+                  </Text>
+                </Pressable>
+              )}
+
+              {locationError && !coordinates && (
+                <Text
+                  style={styles.locationError}
+                  accessibilityLiveRegion="polite"
+                >
+                  {locationError}
+                </Text>
+              )}
+            </View>
+
+            <Text style={styles.section}>Төлбөрийн хэлбэр</Text>
+
+            <View style={styles.methods}>
+              {methods.map((item) => {
+                const selected = method === item.id;
+
+                return (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    onPress={() => setMethod(item.id)}
+                    style={[styles.method, selected && styles.methodSelected]}
+                  >
+                    <View
+                      style={[styles.radio, selected && styles.radioSelected]}
+                    >
+                      {selected && <View style={styles.radioDot} />}
+                    </View>
+                    <View style={styles.methodText}>
+                      <Text style={styles.methodTitle}>{item.title}</Text>
+                      <Text style={styles.methodDetail}>{item.detail}</Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {error && (
+              <Text style={styles.error} accessibilityLiveRegion="polite">
+                {error}
+              </Text>
+            )}
+
+            <Pressable
+              accessibilityRole="button"
+              disabled={method === null || submitting || locating}
+              onPress={submit}
+              style={({ pressed }) => [
+                styles.payButton,
+                (method === null || submitting || locating) &&
+                  styles.payDisabled,
+                pressed && method !== null && styles.pressed,
+              ]}
+            >
+              <Text style={styles.payText}>
+                {method === "cash" ? "Захиалах" : "Төлөх"} · {money(total)}
+              </Text>
+            </Pressable>
+          </ScrollView>
+        </KeyboardAvoidingView>
       )}
     </SafeAreaView>
   );
@@ -326,6 +496,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: "#24262F",
+  },
+  flex: {
+    flex: 1,
   },
   header: {
     height: 56,
@@ -397,6 +570,58 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginTop: 28,
     marginBottom: 14,
+  },
+  delivery: {
+    gap: 14,
+  },
+  field: {
+    gap: 8,
+  },
+  label: {
+    color: "#E3E4EB",
+    fontSize: 13,
+  },
+  input: {
+    minHeight: 52,
+    borderRadius: 16,
+    backgroundColor: "#1E2028",
+    color: "#FFFFFF",
+    fontSize: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  addressInput: {
+    minHeight: 84,
+    textAlignVertical: "top",
+  },
+  locationButton: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#FF7668",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 3,
+  },
+  location: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    minHeight: 52,
+    borderRadius: 16,
+    backgroundColor: "#32353F",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  locationAction: {
+    color: "#FF7668",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  locationError: {
+    color: "#FF9A8F",
+    fontSize: 13,
+    lineHeight: 19,
   },
   methods: {
     gap: 10,

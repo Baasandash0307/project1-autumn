@@ -1,7 +1,9 @@
+import { mapUrl } from "@/lib/location";
 import {
   changeStatus,
   fetchOrders,
   nextStatus,
+  orderCoordinates,
   paymentLabels,
   statusLabels,
   type Order,
@@ -9,7 +11,7 @@ import {
 } from "@/lib/orders";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 
 import { Button, Card, Chip, colors, Message, money } from "./ui";
 
@@ -62,6 +64,14 @@ export default function AdminOrders() {
     }, [load]),
   );
 
+  const open = async (url: string, message: string) => {
+    try {
+      await Linking.openURL(url);
+    } catch {
+      setError(message);
+    }
+  };
+
   const move = async (order: Order, status: OrderStatus) => {
     setBusyId(order.id);
     let failure: string | null = null;
@@ -105,6 +115,7 @@ export default function AdminOrders() {
       {orders?.map((order) => {
         const next = nextStatus[order.status];
         const busy = busyId !== null;
+        const coordinates = orderCoordinates(order);
 
         return (
           <Card key={order.id}>
@@ -117,6 +128,38 @@ export default function AdminOrders() {
               {order.profiles?.email ?? "Устгасан хэрэглэгч"} ·{" "}
               {orderTime(order.created_at)}
             </Text>
+
+            {order.address && order.phone && (
+              <View style={styles.delivery}>
+                <Text selectable style={styles.address}>
+                  {order.address}
+                </Text>
+                <View style={styles.actions}>
+                  <Button
+                    secondary
+                    label={`Залгах: ${order.phone}`}
+                    onPress={() =>
+                      void open(
+                        `tel:${order.phone}`,
+                        `Залгаж чадсангүй. Дугаар: ${order.phone}`,
+                      )
+                    }
+                  />
+                  {coordinates && (
+                    <Button
+                      secondary
+                      label="Газрын зураг"
+                      onPress={() =>
+                        void open(
+                          mapUrl(coordinates),
+                          "Газрын зураг нээж чадсангүй.",
+                        )
+                      }
+                    />
+                  )}
+                </View>
+              </View>
+            )}
 
             <View style={styles.items}>
               {order.order_items.map((item) => (
@@ -213,6 +256,14 @@ const styles = StyleSheet.create({
   muted: {
     color: colors.muted,
     fontSize: 13,
+  },
+  delivery: {
+    gap: 10,
+  },
+  address: {
+    color: colors.text,
+    fontSize: 15,
+    lineHeight: 21,
   },
   items: {
     gap: 8,
