@@ -1,5 +1,8 @@
 import { useAuth } from "@/context/auth";
+import { OrderProgress } from "@/components/orders";
 import { useCheckout, type CheckoutLine } from "@/context/checkout";
+import { useOrders } from "@/context/orders";
+import { customerStatusLabels, isActiveStatus } from "@/lib/orders";
 import { fetchMenu, type Product } from "@/lib/products";
 import { BlurView } from "expo-blur";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -40,8 +43,11 @@ const money = (value: number) => `${value.toLocaleString()}₮`;
 
 export default function HomePage() {
   const router = useRouter();
-  const { isLoggedIn, isReady, user } = useAuth();
+  const { isAdmin, isLoggedIn, isReady, user } = useAuth();
   const { beginCheckout, settledId } = useCheckout();
+  const { orders } = useOrders();
+  const activeOrders =
+    orders?.filter((order) => isActiveStatus(order.status)) ?? [];
   const [dishes, setDishes] = useState<Product[]>([]);
   const [menuState, setMenuState] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -158,10 +164,10 @@ export default function HomePage() {
     useCallback(() => {
       if (!pendingOrder.current) return;
 
-      if (isLoggedIn) openPayment();
+      if (isLoggedIn && !isAdmin) openPayment();
       else pendingOrder.current = false;
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isLoggedIn]),
+    }, [isLoggedIn, isAdmin]),
   );
 
   useEffect(() => {
@@ -228,6 +234,31 @@ export default function HomePage() {
             </Pressable>
           )}
         </View>
+
+        {tab === "home" && activeOrders.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/orders")}
+            style={({ pressed }) => [
+              styles.orderBanner,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={styles.orderBannerRow}>
+              <Text style={styles.orderBannerTitle}>
+                {customerStatusLabels[activeOrders[0].status]}
+              </Text>
+              <Text style={styles.accent}>Харах →</Text>
+            </View>
+            <Text style={styles.muted}>
+              Захиалга #{activeOrders[0].id}
+              {activeOrders.length > 1
+                ? ` · өөр ${activeOrders.length - 1} захиалга`
+                : ""}
+            </Text>
+            <OrderProgress status={activeOrders[0].status} />
+          </Pressable>
+        )}
 
         {tab === "home" && (
           <>
@@ -580,6 +611,23 @@ const styles = StyleSheet.create({
   clear: {
     color: "#9094A3",
     fontSize: 25,
+  },
+  orderBanner: {
+    marginTop: 18,
+    padding: 18,
+    borderRadius: 18,
+    backgroundColor: "#32353F",
+    gap: 10,
+  },
+  orderBannerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  orderBannerTitle: {
+    color: "#FFFFFF",
+    fontSize: 17,
+    fontWeight: "700",
   },
   section: {
     flexDirection: "row",

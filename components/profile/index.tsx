@@ -47,15 +47,13 @@ export default function ProfilePage() {
           </View>
         </View>
 
-        {user.role === "admin" && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/admin")}
-            style={({ pressed }) => [styles.admin, pressed && styles.pressed]}
-          >
-            <Text style={styles.value}>Admin dashboard</Text>
-          </Pressable>
-        )}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/orders")}
+          style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}
+        >
+          <Text style={styles.value}>Миний захиалга</Text>
+        </Pressable>
 
         <Pressable
           accessibilityRole="button"
@@ -142,7 +140,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
-  admin: {
+  outlineButton: {
     width: "100%",
     minHeight: 56,
     marginTop: 24,

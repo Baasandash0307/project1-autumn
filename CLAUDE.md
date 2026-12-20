@@ -8,10 +8,12 @@ Supabase. Хэрэглэгчтэй монголоор харилцана. Тох
 ## Бүтэц
 
 - `src/app/`: зөвхөн route. Дэлгэцийн код `components/`-д байна.
-  - `index`, `login`, `payment`, `profile`: хэрэглэгчийн хэсэг
+  - `index`, `login`, `payment`, `profile`, `orders`: хэрэглэгчийн хэсэг
   - `admin/_layout.tsx`: admin эрх шалгах, цэс. `index`, `orders`, `products`
 - `components/admin/`: `dashboard`, `orders`, `products`, дундын `ui.tsx`
 - `context/auth.tsx`: нэвтрэлт, `user.role`. `context/checkout.tsx`: төлбөрийн мөрүүд
+- `context/orders.tsx`: хэрэглэгчийн захиалгыг идэвхтэй үед 10 секунд тутам
+  шинэчилж, төлөв өөрчлөгдвөл локал мэдэгдэл гаргана (апп нээлттэй үед л)
 - `lib/supabase.ts`: client. Тохируулаагүй бол `null`, цэс жишээ өгөгдлөөр ажиллана
 - `lib/products.ts`, `lib/orders.ts`: Supabase-ийн бүх хүсэлт энд байна
 - `supabase/migrations/20261220000000_init.sql`: хүснэгт, RLS, функц, эхний өгөгдөл
@@ -22,6 +24,8 @@ Supabase. Хэрэглэгчтэй монголоор харилцана. Тох
 ## Дүрэм
 
 - Эрхийг RLS хамгаална. `admin/_layout.tsx`-ийн шалгалт зөвхөн дэлгэц нууна.
+- Admin зөвхөн `/admin` харна: `src/app/_layout.tsx`-ийн `AdminGate` хэрэглэгчийн
+  дэлгэцүүдээс шилжүүлнэ.
 - Захиалга зөвхөн `place_order` функцээр үүснэ. Үнийг сан тооцож,
   `expected_total` зөрвөл `price_changed` алдаа өгнө.
 - `order_items` нэр, үнийг хуулж хадгална. Бүтээгдэхүүнийг устгахгүй,
@@ -61,3 +65,4 @@ RLS болон захиалгын урсгалыг iOS, web дээр локал 
 3. Хүргэлтийн хаяг, утасны дугаар авах
 4. Google нэвтрэлт (хүсвэл)
 5. Android дээр шалгах
+6. Апп хаалттай үед захиалгын push мэдэгдэл илгээх (серверийн функц хэрэгтэй)

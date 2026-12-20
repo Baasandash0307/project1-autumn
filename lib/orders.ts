@@ -20,6 +20,8 @@ export type Order = {
   order_items: { id: number; name: string; price: number; quantity: number }[];
 };
 
+export type MyOrder = Omit<Order, "profiles">;
+
 export type AdminStats = {
   open_orders: number;
   days: { day: string; revenue: number; orders: number }[];
@@ -33,6 +35,17 @@ export const statusLabels: Record<OrderStatus, string> = {
   done: "Дууссан",
   cancelled: "Цуцалсан",
 };
+
+export const customerStatusLabels: Record<OrderStatus, string> = {
+  new: "Захиалга илгээгдсэн",
+  preparing: "Бэлтгэж байна",
+  delivering: "Хүргэж байна",
+  done: "Хүргэгдсэн",
+  cancelled: "Цуцлагдсан",
+};
+
+export const isActiveStatus = (status: OrderStatus) =>
+  status !== "done" && status !== "cancelled";
 
 export const paymentLabels: Record<PaymentMethod, string> = {
   qpay: "QPay",
@@ -91,6 +104,24 @@ export async function fetchOrders(statuses: OrderStatus[]): Promise<Order[]> {
     .order("created_at", { ascending: false })
     .limit(100)
     .overrideTypes<Order[], { merge: false }>();
+
+  if (error) throw error;
+  return data;
+}
+
+/** Хэрэглэгчийн өөрийн захиалгууд. Admin бүгдийг уншдаг тул заавал шүүнэ. */
+export async function fetchMyOrders(userId: string): Promise<MyOrder[]> {
+  if (!supabase) throw new Error(NOT_CONFIGURED);
+
+  const { data, error } = await supabase
+    .from("orders")
+    .select(
+      "id, status, payment_method, total, created_at, order_items(id, name, price, quantity)",
+    )
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(20)
+    .overrideTypes<MyOrder[], { merge: false }>();
 
   if (error) throw error;
   return data;

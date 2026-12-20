@@ -20,11 +20,16 @@ export type User = {
 
 type Credentials = { email: string; password: string };
 
-type AuthResult = { error?: string; needsConfirmation?: boolean };
+type AuthResult = {
+  error?: string;
+  needsConfirmation?: boolean;
+  isAdmin?: boolean;
+};
 
 type AuthContextValue = {
   user: User | null;
   isLoggedIn: boolean;
+  isAdmin: boolean;
   isReady: boolean;
   login: (credentials: Credentials) => Promise<AuthResult>;
   register: (credentials: Credentials) => Promise<AuthResult>;
@@ -92,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const next = authUser ? await loadUser(authUser) : null;
 
     if (current === version.current) setUser(next);
+    return next;
   }, []);
 
   useEffect(() => {
@@ -122,8 +128,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (error) return { error: authMessage(error) };
 
-      await applyUser(data.user);
-      return {};
+      const next = await applyUser(data.user);
+      return { isAdmin: next?.role === "admin" };
     },
     [applyUser],
   );
@@ -156,6 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       isLoggedIn: user !== null,
+      isAdmin: user?.role === "admin",
       isReady,
       login,
       register,

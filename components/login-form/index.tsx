@@ -76,6 +76,11 @@ export function LoginForm() {
       return;
     }
 
+    if (next === "orders") {
+      router.replace("/orders");
+      return;
+    }
+
     if (next === "profile") {
       router.replace("/profile");
       return;
@@ -130,6 +135,13 @@ export function LoginForm() {
     }
 
     if (isLogin) void notify("Амжилттай нэвтэрлээ", "Тавтай морил.");
+
+    // Admin-ийг src/app/_layout.tsx dashboard руу шилжүүлнэ.
+    if (result.isAdmin) {
+      Keyboard.dismiss();
+      return;
+    }
+
     finishAuth();
   };
 
@@ -212,15 +224,15 @@ export function LoginForm() {
                   <Text style={styles.primaryArrow}>↗</Text>
                 </Pressable>
 
-                {router.canGoBack() && (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => router.back()}
-                    style={styles.backButton}
-                  >
-                    <Text style={styles.backText}>← Back to menu</Text>
-                  </Pressable>
-                )}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    router.canGoBack() ? router.back() : router.replace("/")
+                  }
+                  style={styles.backButton}
+                >
+                  <Text style={styles.backText}>← Back to menu</Text>
+                </Pressable>
               </View>
             ) : (
               <View style={styles.card}>

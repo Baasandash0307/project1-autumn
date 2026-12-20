@@ -28,7 +28,8 @@ App code lives in `src`. Screens and layouts go in `src/app`.
 update public.profiles set role = 'admin' where email = 'таны@имэйл';
 ```
 
-Гараад дахин нэвтэрвэл Профайл дээр **Admin dashboard** товч гарна. Хөтчөөр
+Гараад дахин нэвтэрвэл dashboard шууд нээгдэнэ. Admin эрхтэй бүртгэл зөвхөн
+dashboard харна, захиалга өгөх бол тусдаа хэрэглэгчийн бүртгэл ашиглана. Хөтчөөр
 бол `npx expo start --web` ажиллуулж `/admin` хаягийг нээнэ.
 
 Хэрэглэгчийн эрхийг өгөгдлийн сангийн RLS шалгадаг. Дэлгэцийн шалгалт нь зөвхөн

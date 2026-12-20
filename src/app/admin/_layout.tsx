@@ -12,13 +12,13 @@ const sections = [
 
 // Энэ шалгалт зөвхөн дэлгэцийг нууна. Өгөгдлийг Supabase-ийн RLS хамгаална.
 export default function AdminLayout() {
-  const { user, isReady } = useAuth();
+  const { user, isAdmin, isReady, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
 
   if (!isReady) return <View style={styles.screen} />;
   if (!user) return <Redirect href="/login?next=admin" />;
-  if (user.role !== "admin") return <Redirect href="/" />;
+  if (!isAdmin) return <Redirect href="/" />;
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -28,9 +28,9 @@ export default function AdminLayout() {
           <Pressable
             accessibilityRole="button"
             hitSlop={12}
-            onPress={() => router.replace("/")}
+            onPress={() => void logout()}
           >
-            <Text style={styles.link}>Апп руу буцах</Text>
+            <Text style={styles.link}>Гарах</Text>
           </Pressable>
         </View>
 

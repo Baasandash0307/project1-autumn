@@ -1,4 +1,5 @@
 import { useCheckout } from "@/context/checkout";
+import { useOrders } from "@/context/orders";
 import { notify } from "@/lib/notifications";
 import { placeOrder } from "@/lib/orders";
 import { Redirect, useRouter } from "expo-router";
@@ -174,6 +175,7 @@ function PaymentSuccess({
 export default function PaymentPage() {
   const router = useRouter();
   const { lines, total, completeCheckout } = useCheckout();
+  const { refresh: refreshOrders } = useOrders();
   const [method, setMethod] = useState<MethodId | null>(null);
   const [paid, setPaid] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
@@ -201,6 +203,7 @@ export default function PaymentPage() {
     // гарсан дахин захиалагдахгүй.
     setPaid(true);
     completeCheckout();
+    void refreshOrders();
   };
 
   const finish = () => {
