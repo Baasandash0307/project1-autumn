@@ -2,7 +2,9 @@ module.exports = function (api) {
   api.cache(true);
 
   return {
-    presets: [['babel-preset-expo'], 'nativewind/babel'],
+    // NativeWind 5-ийн className-ийг Metro (withNativewind) хариуцна.
+    // 'nativewind/babel' нэмбэл web дээр импорт тойрч, хуудас 500 алдаа өгдөг.
+    presets: ['babel-preset-expo'],
 
     plugins: [
       [

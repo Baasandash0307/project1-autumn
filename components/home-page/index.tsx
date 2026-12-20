@@ -1,5 +1,6 @@
 import { useAuth } from "@/context/auth";
 import { useCheckout, type CheckoutLine } from "@/context/checkout";
+import { fetchMenu, type Product } from "@/lib/products";
 import { BlurView } from "expo-blur";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,62 +19,16 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
-type Dish = {
-  id: number;
-  name: string;
-  category: string;
-  price: number;
-  rating: string;
-  time: string;
-  description: string;
-};
-
 type Tab = "home" | "favorites" | "cart";
 
 const GAP = 14;
 const burgerImage = require("../../assets/images/burger1.png");
 
-const categories = ["All", "Classic", "Cheese", "Spicy"];
+const imageOf = (dish: Product) =>
+  dish.image_url ? { uri: dish.image_url } : burgerImage;
 
-const dishes: Dish[] = [
-  {
-    id: 1,
-    name: "Classic Burger",
-    category: "Classic",
-    price: 15900,
-    rating: "4.9",
-    time: "15 min",
-    description:
-      "Шүүслэг үхрийн мах, шинэ ногоо, бяслаг болон тусгай соустай бургер.",
-  },
-  {
-    id: 2,
-    name: "Double Cheese",
-    category: "Cheese",
-    price: 19900,
-    rating: "4.8",
-    time: "20 min",
-    description: "Давхар мах, хайлсан бяслагтай амтлаг бургер.",
-  },
-  {
-    id: 3,
-    name: "Spicy Burger",
-    category: "Spicy",
-    price: 17900,
-    rating: "4.7",
-    time: "15 min",
-    description: "Халуун ногоотой соус, шаржигнуур ногоотой бургер.",
-  },
-  {
-    id: 4,
-    name: "Cheese Special",
-    category: "Cheese",
-    price: 21900,
-    rating: "4.9",
-    time: "20 min",
-    description: "Бяслагт дуртай хүмүүст зориулсан тусгай бургер.",
-  },
-];
+const metadataOf = (dish: Product) =>
+  `${dish.rating === null ? "" : `★ ${dish.rating.toFixed(1)} · `}${dish.prep_minutes} min`;
 
 const tabs = [
   { key: "home", icon: "⌂", label: "Home" },
@@ -87,16 +42,42 @@ export default function HomePage() {
   const router = useRouter();
   const { isLoggedIn, isReady, user } = useAuth();
   const { beginCheckout, settledId } = useCheckout();
+  const [dishes, setDishes] = useState<Product[]>([]);
+  const [menuState, setMenuState] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [tab, setTab] = useState<Tab>("home");
   const [favorites, setFavorites] = useState<number[]>([]);
   const [cart, setCart] = useState<number[]>([]);
-  const [selected, setSelected] = useState<Dish | null>(null);
+  const [selected, setSelected] = useState<Product | null>(null);
   const [gridWidth, setGridWidth] = useState(0);
   const pendingOrder = useRef(false);
   const seenSettlement = useRef(0);
   const insets = useSafeAreaInsets();
+
+  const loadMenu = useCallback(async () => {
+    try {
+      const menu = await fetchMenu();
+      const ids = new Set(menu.map((dish) => dish.id));
+
+      setDishes(menu);
+      setMenuState("ready");
+      // Цэснээс хасагдсан бүтээгдэхүүнийг сагснаас авна.
+      setCart((previous) => previous.filter((id) => ids.has(id)));
+    } catch {
+      setMenuState((previous) => (previous === "ready" ? previous : "error"));
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadMenu();
+    }, [loadMenu]),
+  );
+
+  const categories = ["All", ...new Set(dishes.map((dish) => dish.category))];
 
   const cardWidth = Math.max(0, (gridWidth - GAP) / 2);
 
@@ -151,7 +132,7 @@ export default function HomePage() {
     const lines: CheckoutLine[] = [...counts.entries()].flatMap(
       ([id, quantity]) => {
         const dish = dishes.find((item) => item.id === id);
-        return dish ? [{ name: dish.name, quantity, price: dish.price }] : [];
+        return dish ? [{ id, name: dish.name, quantity, price: dish.price }] : [];
       },
     );
 
@@ -172,18 +153,16 @@ export default function HomePage() {
     openPayment();
   };
 
-  // Нэвтрэлгүй буцаж ирвэл хүлээгдэж буй захиалгыг цуцална.
+  // Нэвтрээд буцаж ирвэл төлбөр рүү үргэлжлүүлж, нэвтрэлгүй ирвэл цуцална.
   useFocusEffect(
     useCallback(() => {
-      if (!isLoggedIn) pendingOrder.current = false;
+      if (!pendingOrder.current) return;
+
+      if (isLoggedIn) openPayment();
+      else pendingOrder.current = false;
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isLoggedIn]),
   );
-
-  useEffect(() => {
-    if (isLoggedIn && pendingOrder.current && cart.length > 0) {
-      openPayment();
-    }
-  }, [isLoggedIn, cart.length]);
 
   useEffect(() => {
     if (settledId === seenSettlement.current) return;
@@ -306,7 +285,7 @@ export default function HomePage() {
                 >
                   <View style={styles.plate}>
                     <Image
-                      source={burgerImage}
+                      source={imageOf(dish)}
                       style={styles.foodImage}
                       resizeMode="contain"
                     />
@@ -315,7 +294,7 @@ export default function HomePage() {
                   <Text style={styles.dishName}>{dish.name}</Text>
 
                   <Text style={styles.metadata}>
-                    ★ {dish.rating} · {dish.time}
+                    {metadataOf(dish)}
                   </Text>
 
                   <View style={styles.cardBottom}>
@@ -370,7 +349,15 @@ export default function HomePage() {
             })}
         </View>
 
-        {visibleDishes.length === 0 && (
+        {menuState === "error" && (
+          <Pressable accessibilityRole="button" onPress={loadMenu}>
+            <Text style={styles.empty}>
+              Цэс ачаалж чадсангүй. Дарж дахин оролдоно уу.
+            </Text>
+          </Pressable>
+        )}
+
+        {menuState === "ready" && visibleDishes.length === 0 && (
           <Text style={styles.empty}>
             {tab === "favorites"
               ? "Дуртай хоолоо ♡ дарж нэмээрэй."
@@ -484,7 +471,7 @@ export default function HomePage() {
             >
               <View style={styles.largePlate}>
                 <Image
-                  source={burgerImage}
+                  source={imageOf(selected)}
                   style={styles.largeImage}
                   resizeMode="contain"
                 />
@@ -493,7 +480,7 @@ export default function HomePage() {
               <Text style={styles.detailTitle}>{selected.name}</Text>
               <Text style={styles.description}>{selected.description}</Text>
               <Text style={styles.metadata}>
-                ★ {selected.rating} · {selected.time}
+                {metadataOf(selected)}
               </Text>
 
               <Text style={styles.ingredientTitle}>Ingredients</Text>

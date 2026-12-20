@@ -1,5 +1,6 @@
 import { useCheckout } from "@/context/checkout";
 import { notify } from "@/lib/notifications";
+import { placeOrder } from "@/lib/orders";
 import { Redirect, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -176,14 +177,29 @@ export default function PaymentPage() {
   const [method, setMethod] = useState<MethodId | null>(null);
   const [paid, setPaid] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (lines.length === 0 && !paid) {
     return <Redirect href="/" />;
   }
 
-  // Дэлгэцээс ямар ч аргаар гарсан сагс цэвэрлэгдсэн байхаар энд дуусгана.
-  const confirm = () => {
-    setConfirmed(true);
+  const submit = async () => {
+    if (!method || submitting) return;
+
+    setError(null);
+    setSubmitting(true);
+    const failure = await placeOrder(lines, total, method);
+    setSubmitting(false);
+
+    if (failure) {
+      setError(failure);
+      return;
+    }
+
+    // Захиалга үүссэн даруйд сагсыг цэвэрлэнэ: дэлгэцээс ямар ч аргаар
+    // гарсан дахин захиалагдахгүй.
+    setPaid(true);
     completeCheckout();
   };
 
@@ -203,7 +219,7 @@ export default function PaymentPage() {
           accessibilityRole="button"
           accessibilityLabel="Back"
           onPress={() => {
-            if (paid && !confirmed) return;
+            if (submitting || (paid && !confirmed)) return;
 
             if (paid) {
               finish();
@@ -223,7 +239,7 @@ export default function PaymentPage() {
       {paid ? (
         <PaymentSuccess
           isCash={method === "cash"}
-          onConfirmed={confirm}
+          onConfirmed={() => setConfirmed(true)}
           onFinish={finish}
         />
       ) : (
@@ -233,7 +249,7 @@ export default function PaymentPage() {
         >
           <View style={styles.card}>
             {lines.map((line) => (
-              <View key={line.name} style={styles.line}>
+              <View key={line.id} style={styles.line}>
                 <Text style={styles.lineName}>
                   {line.name} × {line.quantity}
                 </Text>
@@ -277,13 +293,19 @@ export default function PaymentPage() {
             })}
           </View>
 
+          {error && (
+            <Text style={styles.error} accessibilityLiveRegion="polite">
+              {error}
+            </Text>
+          )}
+
           <Pressable
             accessibilityRole="button"
-            disabled={method === null}
-            onPress={() => setPaid(true)}
+            disabled={method === null || submitting}
+            onPress={submit}
             style={({ pressed }) => [
               styles.payButton,
-              method === null && styles.payDisabled,
+              (method === null || submitting) && styles.payDisabled,
               pressed && method !== null && styles.pressed,
             ]}
           >
@@ -421,6 +443,11 @@ const styles = StyleSheet.create({
   methodDetail: {
     color: "#9094A3",
     fontSize: 12,
+  },
+  error: {
+    color: "#FF9A8F",
+    fontSize: 13,
+    marginTop: 16,
   },
   payButton: {
     marginTop: 28,

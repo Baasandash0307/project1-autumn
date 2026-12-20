@@ -5,7 +5,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, isReady, logout } = useAuth();
+
+  if (!isReady) return <View style={styles.screen} />;
 
   if (!user) {
     return <Redirect href="/login?next=profile" />;
@@ -45,11 +47,21 @@ export default function ProfilePage() {
           </View>
         </View>
 
+        {user.role === "admin" && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/admin")}
+            style={({ pressed }) => [styles.admin, pressed && styles.pressed]}
+          >
+            <Text style={styles.value}>Admin dashboard</Text>
+          </Pressable>
+        )}
+
         <Pressable
           accessibilityRole="button"
           onPress={() => {
-            logout();
             router.replace("/");
+            void logout();
           }}
           style={({ pressed }) => [styles.logout, pressed && styles.pressed]}
         >
@@ -129,6 +141,16 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "600",
+  },
+  admin: {
+    width: "100%",
+    minHeight: 56,
+    marginTop: 24,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#FF7668",
+    alignItems: "center",
+    justifyContent: "center",
   },
   logout: {
     width: "100%",

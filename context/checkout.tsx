@@ -8,6 +8,7 @@ import {
 } from "react";
 
 export type CheckoutLine = {
+  id: number;
   name: string;
   quantity: number;
   price: number;

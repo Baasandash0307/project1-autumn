@@ -17,28 +17,12 @@ import {
   View,
 } from "react-native";
 
-type Screen = "choice" | "login" | "register" | "gmail";
-
-function GmailButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Continue with Gmail"
-      onPress={onPress}
-      style={({ pressed }) => [styles.gmailButton, pressed && styles.pressed]}
-    >
-      <View style={styles.gmailBadge}>
-        <Text style={styles.gmailBadgeText}>G</Text>
-      </View>
-      <Text style={styles.gmailText}>Continue with Gmail</Text>
-    </Pressable>
-  );
-}
+type Screen = "choice" | "login" | "register";
 
 export function LoginForm() {
   const router = useRouter();
   const { next } = useLocalSearchParams<{ next?: string }>();
-  const { login } = useAuth();
+  const { login, register } = useAuth();
 
   const [screen, setScreen] = useState<Screen>("choice");
   const [email, setEmail] = useState("");
@@ -46,6 +30,8 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [focused, setFocused] = useState<"email" | "password" | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const passwordRef = useRef<TextInput>(null);
   const entrance = useRef(new Animated.Value(0)).current;
@@ -76,18 +62,18 @@ export function LoginForm() {
     Keyboard.dismiss();
     setFocused(null);
     setError("");
+    setNotice("");
     setShowPassword(false);
     setPassword("");
     setScreen(next);
   };
 
-  const finishAuth = (cleanEmail: string, notice?: string) => {
+  const finishAuth = () => {
     Keyboard.dismiss();
-    setError("");
-    login({ email: cleanEmail });
 
-    if (notice) {
-      void notify(notice, "Тавтай морил.");
+    if (next === "admin") {
+      router.replace("/admin");
+      return;
     }
 
     if (next === "profile") {
@@ -103,7 +89,9 @@ export function LoginForm() {
     router.replace("/");
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (submitting) return;
+
     const cleanEmail = email.trim();
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -121,28 +109,37 @@ export function LoginForm() {
       return;
     }
 
-    finishAuth(cleanEmail, isLogin ? "Амжилттай нэвтэрлээ" : undefined);
-  };
+    setError("");
+    setNotice("");
+    setSubmitting(true);
+    const result = await (isLogin ? login : register)({
+      email: cleanEmail,
+      password,
+    });
+    setSubmitting(false);
 
-  const handleGmail = () => {
-    const cleanEmail = email.trim().toLowerCase();
-
-    if (!/^[^\s@]+@gmail\.com$/.test(cleanEmail)) {
-      setError("Gmail хаяг оруулна уу. Жишээ нь name@gmail.com");
+    if (result.error) {
+      setError(result.error);
       return;
     }
 
-    finishAuth(cleanEmail, "Gmail-ээр нэвтэрлээ");
+    if (result.needsConfirmation) {
+      changeScreen("login");
+      setNotice("Имэйл рүү тань илгээсэн холбоосоор баталгаажуулаад нэвтэрнэ үү.");
+      return;
+    }
+
+    if (isLogin) void notify("Амжилттай нэвтэрлээ", "Тавтай морил.");
+    finishAuth();
   };
 
   const isLogin = screen === "login";
-  const isGmail = screen === "gmail";
 
   return (
     <View style={styles.container}>
       <VideoView
         player={player}
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, styles.video]}
         contentFit="cover"
         nativeControls={false}
         pointerEvents="none"
@@ -195,11 +192,9 @@ export function LoginForm() {
               <Text style={styles.title}>
                 {screen === "choice"
                   ? "Foodie"
-                  : isGmail
-                    ? "Continue\nwith Gmail."
-                    : isLogin
-                      ? "Welcome\nback."
-                      : "Make it\nyours."}
+                  : isLogin
+                    ? "Welcome\nback."
+                    : "Make it\nyours."}
               </Text>
             </View>
 
@@ -227,67 +222,6 @@ export function LoginForm() {
                   </Pressable>
                 )}
               </View>
-            ) : isGmail ? (
-              <View style={styles.card}>
-                <View style={styles.form}>
-                  <View style={styles.field}>
-                    <View
-                      style={[
-                        styles.inputWrapper,
-                        focused === "email" && styles.inputFocused,
-                      ]}
-                    >
-                      <TextInput
-                        style={styles.input}
-                        accessibilityLabel="Gmail address"
-                        value={email}
-                        onChangeText={(value) => {
-                          setEmail(value);
-                          setError("");
-                        }}
-                        onFocus={() => setFocused("email")}
-                        onBlur={() => setFocused(null)}
-                        placeholder="name@gmail.com"
-                        placeholderTextColor="#74777F"
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        autoComplete="email"
-                        selectionColor="#FFFFFF"
-                        returnKeyType="go"
-                        onSubmitEditing={handleGmail}
-                      />
-                    </View>
-                  </View>
-
-                  {!!error && (
-                    <Text style={styles.error} accessibilityLiveRegion="polite">
-                      {error}
-                    </Text>
-                  )}
-
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={handleGmail}
-                    style={({ pressed }) => [
-                      styles.primaryButton,
-                      styles.submitButton,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text style={styles.primaryText}>Continue</Text>
-                    <Text style={styles.primaryArrow}>↗</Text>
-                  </Pressable>
-
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => changeScreen("choice")}
-                    style={styles.backButton}
-                  >
-                    <Text style={styles.backText}>← Back</Text>
-                  </Pressable>
-                </View>
-              </View>
             ) : (
               <View style={styles.card}>
                 <View style={styles.form}>
@@ -314,14 +248,6 @@ export function LoginForm() {
                         </Text>
                       </Pressable>
                     ))}
-                  </View>
-
-                  <GmailButton onPress={() => changeScreen("gmail")} />
-
-                  <View style={styles.dividerRow}>
-                    <View style={styles.dividerLine} />
-                    <Text style={styles.dividerText}>or</Text>
-                    <View style={styles.dividerLine} />
                   </View>
 
                   <View style={styles.field}>
@@ -415,8 +341,15 @@ export function LoginForm() {
                     </Text>
                   )}
 
+                  {!!notice && (
+                    <Text style={styles.notice} accessibilityLiveRegion="polite">
+                      {notice}
+                    </Text>
+                  )}
+
                   <Pressable
                     accessibilityRole="button"
+                    disabled={submitting}
                     onPress={handleSubmit}
                     style={({ pressed }) => [
                       styles.primaryButton,
@@ -425,7 +358,11 @@ export function LoginForm() {
                     ]}
                   >
                     <Text style={styles.primaryText}>
-                      {isLogin ? "Sign in" : "Create account"}
+                      {submitting
+                        ? "Түр хүлээнэ үү..."
+                        : isLogin
+                          ? "Sign in"
+                          : "Create account"}
                     </Text>
                     <Text style={styles.primaryArrow}>↗</Text>
                   </Pressable>
@@ -451,6 +388,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#08090B",
+  },
+  video: {
+    width: "100%",
+    height: "100%",
   },
   foreground: {
     flex: 1,
@@ -638,6 +579,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
   },
+  notice: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    lineHeight: 18,
+  },
   error: {
     color: "#FFADAD",
     fontSize: 12,
@@ -661,55 +607,10 @@ const styles = StyleSheet.create({
     opacity: 0.78,
     transform: [{ scale: 0.985 }],
   },
-  gmailButton: {
-    minHeight: 56,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.04)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-    paddingHorizontal: 16,
-  },
-  gmailBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  gmailBadgeText: {
-    color: "#EA4335",
-    fontSize: 14,
-    fontWeight: "800",
-  },
-  gmailText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "600",
-  },
   gmailHint: {
     color: "#B8B8BE",
     fontSize: 13,
     lineHeight: 19,
     marginTop: -8,
-  },
-  dividerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: "rgba(255,255,255,0.12)",
-  },
-  dividerText: {
-    color: "#91939B",
-    fontSize: 12,
-    fontWeight: "600",
   },
 });
