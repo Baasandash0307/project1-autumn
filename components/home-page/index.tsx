@@ -1,5 +1,5 @@
-import { useAuth } from "@/context/auth";
 import { OrderProgress } from "@/components/orders";
+import { useAuth } from "@/context/auth";
 import { useCheckout, type CheckoutLine } from "@/context/checkout";
 import { useOrders } from "@/context/orders";
 import { customerStatusLabels, isActiveStatus } from "@/lib/orders";
@@ -138,7 +138,9 @@ export default function HomePage() {
     const lines: CheckoutLine[] = [...counts.entries()].flatMap(
       ([id, quantity]) => {
         const dish = dishes.find((item) => item.id === id);
-        return dish ? [{ id, name: dish.name, quantity, price: dish.price }] : [];
+        return dish
+          ? [{ id, name: dish.name, quantity, price: dish.price }]
+          : [];
       },
     );
 
@@ -324,9 +326,7 @@ export default function HomePage() {
 
                   <Text style={styles.dishName}>{dish.name}</Text>
 
-                  <Text style={styles.metadata}>
-                    {metadataOf(dish)}
-                  </Text>
+                  <Text style={styles.metadata}>{metadataOf(dish)}</Text>
 
                   <View style={styles.cardBottom}>
                     <Text style={styles.price}>{money(dish.price)}</Text>
@@ -510,9 +510,7 @@ export default function HomePage() {
 
               <Text style={styles.detailTitle}>{selected.name}</Text>
               <Text style={styles.description}>{selected.description}</Text>
-              <Text style={styles.metadata}>
-                {metadataOf(selected)}
-              </Text>
+              <Text style={styles.metadata}>{metadataOf(selected)}</Text>
 
               <Text style={styles.ingredientTitle}>Орц</Text>
 
