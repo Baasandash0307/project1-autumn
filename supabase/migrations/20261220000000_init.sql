@@ -1,9 +1,4 @@
--- Foodie: бүтээгдэхүүн, захиалга, admin эрх.
--- Supabase Dashboard > SQL Editor дээр бүтнээр нь нэг удаа ажиллуулна.
-
 begin;
-
--- ---------------------------------------------------------------- Хүснэгтүүд
 
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
