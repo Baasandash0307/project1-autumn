@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1320px; height: 2868px; overflow: hidden; }
+  body {
+    font-family: -apple-system, "SF Pro Display", system-ui, sans-serif;
+    background: #1B1C23;
+    color: #fff;
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+  }
+  .glow {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(900px 900px at 50% 1500px, rgba(255,118,104,.30), transparent 70%),
+      radial-gradient(700px 600px at 85% 300px, rgba(255,176,59,.12), transparent 70%);
+  }
+  .text { position: absolute; top: 150px; left: 0; right: 0; text-align: center; padding: 0 80px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 14px;
+    padding: 14px 30px; border-radius: 999px;
+    background: rgba(255,118,104,.14); color: #FF8E82;
+    font-size: 34px; font-weight: 700; letter-spacing: 6px; text-transform: uppercase;
+  }
+  .tag i { width: 14px; height: 14px; border-radius: 50%; background: #FF7668; display: block; }
+  h1 {
+    margin-top: 44px;
+    font-size: 112px; line-height: 1.06; font-weight: 800; letter-spacing: -2px;
+  }
+  h1 em { font-style: normal; color: #FF7668; display: block; }
+  p { margin-top: 30px; font-size: 44px; line-height: 1.35; color: #A9ADBB; font-weight: 500; }
+  .phone {
+    position: absolute; left: 50%; top: 720px; transform: translateX(-50%);
+    width: 1032px; padding: 26px; border-radius: 156px;
+    background: linear-gradient(145deg, #4A4D58, #22242B 40%, #3A3D47);
+    box-shadow: 0 60px 120px rgba(0,0,0,.55), inset 0 0 0 3px rgba(255,255,255,.08);
+  }
+  .screen { position: relative; border-radius: 132px; overflow: hidden; background: #000; }
+  .screen img { display: block; width: 100%; }
+  .island {
+    position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
+    width: 300px; height: 88px; border-radius: 44px; background: #000;
+  }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="text">
+    <span class="tag"><i></i><span id="tag"></span></span>
+    <h1 id="title"></h1>
+    <p id="sub"></p>
+  </div>
+  <div class="phone"><div class="screen"><img id="shot"><div class="island"></div></div></div>
+<script>
+  const posters = {
+    1: ["Foodie", "Дуртай бургераа", "хэдхэн товшилтоор", "Шинэхэн цэс үргэлж гарт тань", "1-home.png"],
+    2: ["Цэс", "Бургер бүрийн", "дэлгэрэнгүй", "Орц, үнэ, бэлтгэх хугацаа нэг дор", "2-detail.png"],
+    3: ["Сагс", "Сагсаа бөглөөд", "нэг товшилтоор", "Тоо ширхэгээ хялбар өөрчилнө", "3-cart.png"],
+    4: ["Хүргэлт", "Хаяг тань", "өөрөө бөглөгдөнө", "Байршлаа хавсаргавал хүргэгч амархан олно", "4-delivery.png"],
+    5: ["Захиалга", "Захиалгаа", "шууд хянаарай", "Бэлтгэх, хүргэх алхам бүрийг мэдэгдлээр", "6-orders.png"],
+    6: ["Good food. Good mood.", "Амттай хоол,", "хурдан хүргэлт", "Foodie-г одоо туршаад үзээрэй", "5-welcome.png"],
+  };
+  const [tag, a, b, sub, file] = posters[new URLSearchParams(location.search).get("n")];
+  document.getElementById("tag").textContent = tag;
+  document.getElementById("title").innerHTML = `${a}<em>${b}</em>`;
+  document.getElementById("sub").textContent = sub;
+  document.getElementById("shot").src = "raw/" + file;
+</script>
+</body>
+</html>

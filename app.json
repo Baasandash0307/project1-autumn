@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "com.kairiousss.project1-autumn"
+      "bundleIdentifier": "com.kairiousss.project1-autumn",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -37,6 +40,14 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Захиалгыг тань хүргэх цэгийг тогтооход байршлыг тань ашиглана."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Бүтээгдэхүүний зураг сонгоход зургийн санг тань ашиглана.",
+          "cameraPermission": "Бүтээгдэхүүний зураг авахад камерыг тань ашиглана.",
+          "microphonePermission": "Видео бичихэд микрофоныг тань ашиглана."
         }
       ],
       [
