@@ -17,7 +17,6 @@ export type Order = {
   payment_method: PaymentMethod;
   total: number;
   created_at: string;
-  /** Хаяг нэмэхээс өмнөх захиалгад null. */
   phone: string | null;
   address: string | null;
   latitude: number | null;
