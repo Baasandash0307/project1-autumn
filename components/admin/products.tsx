@@ -19,13 +19,27 @@ import {
   type TextInputProps,
 } from "react-native";
 
-import { Button, Card, Chip, colors, Message, money } from "./ui";
+import {
+  Badge,
+  Button,
+  Card,
+  Chip,
+  colors,
+  Grid,
+  Message,
+  money,
+  SectionTitle
+} from "./ui";
 
 const burgerImage = require("../../assets/images/burger1.png");
 
-function Field({ label, ...input }: TextInputProps & { label: string }) {
+function Field({
+  label,
+  half = false,
+  ...input
+}: TextInputProps & { label: string; half?: boolean }) {
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, half && styles.half]}>
       <Text style={styles.muted}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
@@ -116,23 +130,30 @@ function ProductForm({
   };
 
   return (
-    <Card>
-      <Text style={styles.name}>
-        {product ? "Бүтээгдэхүүн засах" : "Шинэ бүтээгдэхүүн"}
-      </Text>
+    <Card style={styles.form}>
+      <SectionTitle
+        title={product ? "Бүтээгдэхүүн засах" : "Шинэ бүтээгдэхүүн"}
+      />
 
       <View style={styles.imageRow}>
-        <Image
-          source={imageUrl ? { uri: imageUrl } : burgerImage}
-          style={styles.preview}
-          resizeMode={imageUrl ? "cover" : "contain"}
-        />
-        <Button
-          secondary
-          label="Зураг сонгох"
-          disabled={busy}
-          onPress={chooseImage}
-        />
+        <View style={styles.previewRing}>
+          <Image
+            source={imageUrl ? { uri: imageUrl } : burgerImage}
+            style={styles.preview}
+            resizeMode={imageUrl ? "cover" : "contain"}
+          />
+        </View>
+        <View style={styles.imageText}>
+          <View style={styles.actions}>
+            <Button
+              secondary
+              icon="image"
+              label="Зураг сонгох"
+              disabled={busy}
+              onPress={chooseImage}
+            />
+          </View>
+        </View>
       </View>
 
       <Field label="Нэр" value={name} onChangeText={setName} maxLength={80} />
@@ -149,18 +170,22 @@ function ProductForm({
           ))}
         </View>
       </View>
-      <Field
-        label="Үнэ (₮)"
-        value={price}
-        onChangeText={setPrice}
-        keyboardType="number-pad"
-      />
-      <Field
-        label="Бэлтгэх хугацаа (минут)"
-        value={minutes}
-        onChangeText={setMinutes}
-        keyboardType="number-pad"
-      />
+      <View style={styles.pair}>
+        <Field
+          half
+          label="Үнэ (₮)"
+          value={price}
+          onChangeText={setPrice}
+          keyboardType="number-pad"
+        />
+        <Field
+          half
+          label="Бэлтгэх хугацаа (минут)"
+          value={minutes}
+          onChangeText={setMinutes}
+          keyboardType="number-pad"
+        />
+      </View>
       <Field
         label="Тайлбар"
         value={description}
@@ -169,7 +194,10 @@ function ProductForm({
       />
 
       <View style={styles.switchRow}>
-        <Text style={styles.text}>Цэсэнд харуулах</Text>
+        <View style={styles.switchText}>
+          <Text style={styles.text}>Цэсэнд харуулах</Text>
+          <Text style={styles.muted}>Унтраавал хэрэглэгчид харагдахгүй</Text>
+        </View>
         <Switch
           accessibilityLabel="Цэсэнд харуулах"
           value={isActive}
@@ -182,6 +210,8 @@ function ProductForm({
 
       <View style={styles.actions}>
         <Button
+          grow
+          icon="check"
           label={busy ? "Түр хүлээнэ үү..." : "Хадгалах"}
           disabled={busy}
           onPress={save}
@@ -253,7 +283,16 @@ export default function AdminProducts() {
 
   return (
     <>
-      <Button label="+ Бүтээгдэхүүн нэмэх" onPress={() => setEditing("new")} />
+      <View style={styles.toolbar}>
+        <Text style={styles.muted}>
+          {products ? `${products.length} бүтээгдэхүүн` : ""}
+        </Text>
+        <Button
+          icon="plus"
+          label="Бүтээгдэхүүн нэмэх"
+          onPress={() => setEditing("new")}
+        />
+      </View>
 
       {failed && (
         <>
@@ -265,81 +304,120 @@ export default function AdminProducts() {
       {!products && !failed && <Message text="Ачаалж байна..." />}
       {products?.length === 0 && <Message text="Бүтээгдэхүүн алга байна." />}
 
-      {products?.map((product) => (
-        <Card key={product.id}>
-          <View style={styles.productRow}>
-            <Image
-              source={product.image_url ? { uri: product.image_url } : burgerImage}
-              style={[styles.thumbnail, !product.is_active && styles.hidden]}
-              resizeMode={product.image_url ? "cover" : "contain"}
-            />
-            <View style={styles.productText}>
-              <Text style={styles.name}>{product.name}</Text>
-              <Text style={styles.muted}>
-                {product.category}
-                {product.is_active ? "" : " · Цэснээс нуусан"}
-              </Text>
-              <Text style={styles.text}>{money(product.price)}</Text>
-            </View>
-          </View>
-
-          {confirmingId === product.id ? (
-            <>
-              <Text style={styles.text}>
-                Бүр мөсөн устгах уу? Буцаах боломжгүй. Өмнөх захиалгууд хэвээр
-                үлдэнэ.
-              </Text>
-              <View style={styles.actions}>
-                <Button
-                  label={deleting ? "Устгаж байна..." : "Тийм, устгах"}
-                  disabled={deleting}
-                  onPress={() => remove(product)}
-                />
-                <Button
-                  secondary
-                  label="Болих"
-                  disabled={deleting}
-                  onPress={() => setConfirmingId(null)}
+      <Grid minWidth={240}>
+        {products?.map((product) => (
+          <Card key={product.id} style={styles.tile}>
+            <View style={styles.tileTop}>
+              <View style={styles.thumbRing}>
+                <Image
+                  source={
+                    product.image_url ? { uri: product.image_url } : burgerImage
+                  }
+                  style={[
+                    styles.thumbnail,
+                    !product.is_active && styles.hidden,
+                  ]}
+                  resizeMode={product.image_url ? "cover" : "contain"}
                 />
               </View>
-            </>
-          ) : (
-            <View style={styles.actions}>
-              <Button
-                secondary
-                label="Засах"
-                disabled={deleting}
-                onPress={() => {
-                  setDeleteError(null);
-                  setConfirmingId(null);
-                  setEditing(product);
-                }}
-              />
-              <Button
-                secondary
-                label="Устгах"
-                disabled={deleting}
-                onPress={() => {
-                  setDeleteError(null);
-                  setConfirmingId(product.id);
-                }}
-              />
+              {!product.is_active && (
+                <View style={styles.hiddenBadge}>
+                  <Badge label="Нуусан" color={colors.muted} />
+                </View>
+              )}
             </View>
-          )}
-        </Card>
-      ))}
+
+            <View style={styles.productText}>
+              <Text style={styles.name} numberOfLines={1}>
+                {product.name}
+              </Text>
+              <View style={styles.metaRow}>
+                <Text style={styles.category}>{product.category}</Text>
+                <Text style={styles.muted}>{product.prep_minutes} мин</Text>
+              </View>
+              <Text style={styles.price}>{money(product.price)}</Text>
+            </View>
+
+            {confirmingId === product.id ? (
+              <View style={styles.confirm}>
+                <Text style={styles.text}>
+                  Бүр мөсөн устгах уу? Буцаах боломжгүй. Өмнөх захиалгууд хэвээр
+                  үлдэнэ.
+                </Text>
+                <View style={styles.actions}>
+                  <Button
+                    grow
+                    variant="danger"
+                    icon="trash"
+                    label={deleting ? "Устгаж байна..." : "Тийм, устгах"}
+                    disabled={deleting}
+                    onPress={() => remove(product)}
+                  />
+                  <Button
+                    secondary
+                    label="Болих"
+                    disabled={deleting}
+                    onPress={() => setConfirmingId(null)}
+                  />
+                </View>
+              </View>
+            ) : (
+              <View style={styles.actions}>
+                <Button
+                  grow
+                  secondary
+                  icon="pencil"
+                  label="Засах"
+                  disabled={deleting}
+                  onPress={() => {
+                    setDeleteError(null);
+                    setConfirmingId(null);
+                    setEditing(product);
+                  }}
+                />
+                <Button
+                  variant="danger"
+                  icon="trash"
+                  label="Устгах"
+                  disabled={deleting}
+                  onPress={() => {
+                    setDeleteError(null);
+                    setConfirmingId(product.id);
+                  }}
+                />
+              </View>
+            )}
+          </Card>
+        ))}
+      </Grid>
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  form: {
+    width: "100%",
+    maxWidth: 640,
+    gap: 16,
+  },
   field: {
     gap: 6,
+  },
+  half: {
+    flexGrow: 1,
+    flexBasis: 200,
+  },
+  pair: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
   },
   input: {
     minHeight: 46,
     paddingHorizontal: 14,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.line,
     backgroundColor: colors.field,
     color: colors.text,
     fontSize: 16,
@@ -352,53 +430,115 @@ const styles = StyleSheet.create({
   muted: {
     color: colors.muted,
     fontSize: 13,
+    lineHeight: 18,
   },
   text: {
     color: colors.text,
     fontSize: 14,
+    lineHeight: 20,
   },
   name: {
     color: colors.text,
-    fontSize: 16,
-    fontWeight: "600",
+    fontSize: 17,
+    fontWeight: "700",
   },
   imageRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: 18,
+  },
+  imageText: {
+    flex: 1,
+    gap: 10,
+  },
+  previewRing: {
+    padding: 4,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: colors.accentSoft,
   },
   preview: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
     backgroundColor: colors.field,
   },
   switchRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.field,
+  },
+  switchText: {
+    flex: 1,
+    gap: 2,
   },
   actions: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
   },
-  productRow: {
+  toolbar: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  tile: {
     gap: 14,
   },
-  thumbnail: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+  tileTop: {
+    alignItems: "center",
+    paddingVertical: 8,
+    borderRadius: 16,
     backgroundColor: colors.field,
   },
+  thumbRing: {
+    padding: 4,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: colors.accentSoft,
+  },
+  thumbnail: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+  },
   hidden: {
-    opacity: 0.4,
+    opacity: 0.35,
+  },
+  hiddenBadge: {
+    position: "absolute",
+    top: 10,
+    right: 10,
   },
   productText: {
-    flex: 1,
-    gap: 4,
+    gap: 6,
+  },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  category: {
+    color: colors.accent,
+    fontSize: 12,
+    fontWeight: "700",
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+    overflow: "hidden",
+    backgroundColor: colors.accentSoft,
+  },
+  price: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  confirm: {
+    gap: 10,
   },
 });

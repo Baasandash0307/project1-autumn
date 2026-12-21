@@ -13,7 +13,18 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 
-import { Button, Card, Chip, colors, Message, money } from "./ui";
+import {
+  Badge,
+  Button,
+  Card,
+  Chip,
+  colors,
+  Grid,
+  Icon,
+  Message,
+  money,
+  statusColors,
+} from "./ui";
 
 const REFRESH_MS = 20_000;
 
@@ -92,132 +103,169 @@ export default function AdminOrders() {
 
   return (
     <>
-      <View style={styles.filters}>
-        {filters.map((item, index) => (
-          <Chip
-            key={item.label}
-            label={item.label}
-            selected={filter === index}
-            onPress={() => {
-              if (filter === index) return;
-              setFilter(index);
-              setOrders(null);
-              setError(null);
-            }}
-          />
-        ))}
+      <View style={styles.toolbar}>
+        <View style={styles.filters}>
+          {filters.map((item, index) => (
+            <Chip
+              key={item.label}
+              label={item.label}
+              selected={filter === index}
+              onPress={() => {
+                if (filter === index) return;
+                setFilter(index);
+                setOrders(null);
+                setError(null);
+              }}
+            />
+          ))}
+        </View>
+        {orders && orders.length > 0 && (
+          <Text style={styles.count}>{orders.length} захиалга</Text>
+        )}
       </View>
 
       {error && <Message isError text={error} />}
       {!orders && !error && <Message text="Ачаалж байна..." />}
-      {orders?.length === 0 && <Message text="Захиалга алга байна." />}
+      {orders?.length === 0 && (
+        <View style={styles.empty}>
+          <Icon name="receipt" size={28} color={colors.muted} />
+          <Text style={styles.muted}>Энд захиалга алга байна.</Text>
+        </View>
+      )}
 
-      {orders?.map((order) => {
-        const next = nextStatus[order.status];
-        const busy = busyId !== null;
-        const coordinates = orderCoordinates(order);
+      <Grid minWidth={340}>
+        {orders?.map((order) => {
+          const next = nextStatus[order.status];
+          const busy = busyId !== null;
+          const coordinates = orderCoordinates(order);
+          const customer =
+            order.profiles?.name || order.profiles?.email || "Устгасан хэрэглэгч";
 
-        return (
-          <Card key={order.id}>
-            <View style={styles.row}>
-              <Text style={styles.number}>#{order.id}</Text>
-              <Text style={styles.status}>{statusLabels[order.status]}</Text>
-            </View>
+          return (
+            <Card key={order.id} style={styles.card}>
+              <View
+                style={[styles.stripe, { backgroundColor: statusColors[order.status] }]}
+              />
 
-            <Text style={styles.muted}>
-              {order.profiles?.email ?? "Устгасан хэрэглэгч"} ·{" "}
-              {orderTime(order.created_at)}
-            </Text>
+              <View style={styles.row}>
+                <View style={styles.titleBlock}>
+                  <Text style={styles.number}>#{order.id}</Text>
+                  <Text style={styles.muted}>{orderTime(order.created_at)}</Text>
+                </View>
+                <Badge
+                  label={statusLabels[order.status]}
+                  color={statusColors[order.status]}
+                />
+              </View>
 
-            {order.address && order.phone && (
-              <View style={styles.delivery}>
-                <Text selectable style={styles.address}>
-                  {order.address}
+              <View style={styles.infoRow}>
+                <Icon name="user" size={15} color={colors.muted} />
+                <Text style={styles.info} numberOfLines={1}>
+                  {customer}
                 </Text>
-                <View style={styles.actions}>
-                  <Button
-                    secondary
-                    label={`Залгах: ${order.phone}`}
-                    onPress={() =>
-                      void open(
-                        `tel:${order.phone}`,
-                        `Залгаж чадсангүй. Дугаар: ${order.phone}`,
-                      )
-                    }
-                  />
-                  {coordinates && (
+              </View>
+
+              {order.address && order.phone && (
+                <View style={styles.delivery}>
+                  <View style={styles.infoRow}>
+                    <Icon name="pin" size={15} color={colors.muted} />
+                    <Text selectable style={styles.address}>
+                      {order.address}
+                    </Text>
+                  </View>
+                  <View style={styles.actions}>
                     <Button
                       secondary
-                      label="Газрын зураг"
+                      icon="phone"
+                      label={order.phone}
                       onPress={() =>
                         void open(
-                          mapUrl(coordinates),
-                          "Газрын зураг нээж чадсангүй.",
+                          `tel:${order.phone}`,
+                          `Залгаж чадсангүй. Дугаар: ${order.phone}`,
                         )
                       }
                     />
+                    {coordinates && (
+                      <Button
+                        secondary
+                        icon="pin"
+                        label="Газрын зураг"
+                        onPress={() =>
+                          void open(
+                            mapUrl(coordinates),
+                            "Газрын зураг нээж чадсангүй.",
+                          )
+                        }
+                      />
+                    )}
+                  </View>
+                </View>
+              )}
+
+              <View style={styles.items}>
+                {order.order_items.map((item) => (
+                  <View key={item.id} style={styles.row}>
+                    <Text style={styles.text}>
+                      {item.name}
+                      <Text style={styles.muted}>{`  × ${item.quantity}`}</Text>
+                    </Text>
+                    <Text style={styles.text}>
+                      {money(item.price * item.quantity)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+
+              <View style={styles.row}>
+                <Text style={styles.muted}>
+                  {paymentLabels[order.payment_method]}
+                  {order.payment_method === "cash" ? "" : " (төлбөр шалгаагүй)"}
+                </Text>
+                <Text style={styles.total}>{money(order.total)}</Text>
+              </View>
+
+              {next && (
+                <View style={styles.actions}>
+                  {cancellingId === order.id ? (
+                    <>
+                      <Button
+                        grow
+                        variant="danger"
+                        icon="x"
+                        label="Тийм, цуцлах"
+                        disabled={busy}
+                        onPress={() => move(order, "cancelled")}
+                      />
+                      <Button
+                        secondary
+                        label="Болих"
+                        disabled={busy}
+                        onPress={() => setCancellingId(null)}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        grow
+                        icon="check"
+                        label={`${statusLabels[next]} болгох`}
+                        disabled={busy}
+                        onPress={() => move(order, next)}
+                      />
+                      <Button
+                        variant="danger"
+                        label="Цуцлах"
+                        disabled={busy}
+                        onPress={() => setCancellingId(order.id)}
+                      />
+                    </>
                   )}
                 </View>
-              </View>
-            )}
-
-            <View style={styles.items}>
-              {order.order_items.map((item) => (
-                <View key={item.id} style={styles.row}>
-                  <Text style={styles.text}>
-                    {item.name} × {item.quantity}
-                  </Text>
-                  <Text style={styles.text}>
-                    {money(item.price * item.quantity)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.row}>
-              <Text style={styles.muted}>
-                {paymentLabels[order.payment_method]}
-                {order.payment_method === "cash" ? "" : " (төлбөр шалгаагүй)"}
-              </Text>
-              <Text style={styles.total}>{money(order.total)}</Text>
-            </View>
-
-            {next && (
-              <View style={styles.actions}>
-                {cancellingId === order.id ? (
-                  <>
-                    <Button
-                      label="Тийм, цуцлах"
-                      disabled={busy}
-                      onPress={() => move(order, "cancelled")}
-                    />
-                    <Button
-                      secondary
-                      label="Болих"
-                      disabled={busy}
-                      onPress={() => setCancellingId(null)}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <Button
-                      label={`${statusLabels[next]} болгох`}
-                      disabled={busy}
-                      onPress={() => move(order, next)}
-                    />
-                    <Button
-                      secondary
-                      label="Цуцлах"
-                      disabled={busy}
-                      onPress={() => setCancellingId(order.id)}
-                    />
-                  </>
-                )}
-              </View>
-            )}
-          </Card>
-        );
-      })}
+              )}
+            </Card>
+          );
+        })}
+      </Grid>
 
       {orders?.length === 100 && (
         <Message text="Сүүлийн 100 захиалгыг харуулж байна." />
@@ -227,10 +275,38 @@ export default function AdminOrders() {
 }
 
 const styles = StyleSheet.create({
+  toolbar: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
   filters: {
+    flexShrink: 1,
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
+  },
+  count: {
+    color: colors.muted,
+    fontSize: 13,
+  },
+  empty: {
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 48,
+  },
+  card: {
+    overflow: "hidden",
+    paddingLeft: 22,
+  },
+  stripe: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 4,
   },
   row: {
     flexDirection: "row",
@@ -238,32 +314,41 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
+  titleBlock: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 10,
+  },
   number: {
     color: colors.text,
-    fontSize: 18,
-    fontWeight: "700",
-  },
-  status: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: "600",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
-    overflow: "hidden",
-    backgroundColor: colors.field,
+    fontSize: 20,
+    fontWeight: "800",
   },
   muted: {
     color: colors.muted,
     fontSize: 13,
   },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+  },
+  info: {
+    flex: 1,
+    color: colors.muted,
+    fontSize: 14,
+  },
   delivery: {
-    gap: 10,
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.field,
   },
   address: {
+    flex: 1,
     color: colors.text,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 14,
+    lineHeight: 20,
   },
   items: {
     gap: 8,
@@ -279,8 +364,8 @@ const styles = StyleSheet.create({
   },
   total: {
     color: colors.text,
-    fontSize: 17,
-    fontWeight: "700",
+    fontSize: 18,
+    fontWeight: "800",
   },
   actions: {
     flexDirection: "row",
